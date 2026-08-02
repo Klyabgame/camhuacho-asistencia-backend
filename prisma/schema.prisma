@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum RegistrationSource {
+  DATABASE
+  LOCAL
+}
+
+enum Gender {
+  M
+  F
+}
+
+enum ActivityCategory {
+  COURSE
+  EVENT
+}
+
+enum StoragePersistenceMode {
+  LOCAL
+  DATABASE
+}
+
+model Beneficiary {
+  dni                String             @id @db.VarChar(8)
+  firstNames         String             @map("first_names") @db.VarChar(100)
+  lastNames          String             @map("last_names") @db.VarChar(100)
+  fullName           String             @map("full_name") @db.VarChar(220)
+  age                Int                @default(0)
+  gender             Gender             @default(F)
+  phone              String?            @db.VarChar(20)
+  registrationSource RegistrationSource @default(DATABASE) @map("registration_source")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  attendances Attendance[]
+
+  @@index([fullName])
+  @@index([lastNames, firstNames])
+  @@map("beneficiaries")
+}
+
+model Activity {
+  id                 String           @id @db.VarChar(50)
+  name               String           @db.VarChar(150)
+  category           ActivityCategory
+  description        String           @db.Text
+  iconName           String           @default("heart-pulse") @map("icon_name") @db.VarChar(50)
+  scheduleOrLocation String           @default("CAM Huacho") @map("schedule_or_location") @db.VarChar(150)
+  isCustom           Boolean          @default(false) @map("is_custom")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  attendances Attendance[]
+
+  @@index([category])
+  @@map("activities")
+}
+
+model Attendance {
+  id               String                 @id @db.VarChar(50)
+  beneficiaryDni   String                 @map("beneficiary_dni") @db.VarChar(8)
+  activityId       String                 @map("activity_id") @db.VarChar(50)
+  activityCategory ActivityCategory       @map("activity_category")
+  activityName     String                 @map("activity_name") @db.VarChar(150)
+  registeredAt     DateTime               @default(now()) @map("registered_at")
+  storageMode      StoragePersistenceMode @default(DATABASE) @map("storage_mode")
+  notes            String?                @db.Text
+  createdAt        DateTime               @default(now()) @map("created_at")
+
+  beneficiary Beneficiary @relation(fields: [beneficiaryDni], references: [dni], onDelete: Cascade)
+  activity    Activity    @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+  @@index([beneficiaryDni])
+  @@index([registeredAt])
+  @@map("attendances")
+}
