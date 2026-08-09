@@ -11,12 +11,13 @@ export class AttendancesService {
     private readonly beneficiariesService: BeneficiariesService
   ) {}
 
-  async getAllAttendances(category?: ActivityCategory, activityName?: string) {
+  async getAllAttendances(category?: ActivityCategory, activityName?: string, activityId?: string) {
     try {
       const records = await this.prisma.attendance.findMany({
         where: {
           activityCategory: category || undefined,
-          activityName: activityName || undefined
+          activityName: activityName || undefined,
+          activityId: activityId || undefined,
         },
         include: {
           beneficiary: true
@@ -26,6 +27,7 @@ export class AttendancesService {
 
       return records.map(r => ({
         id: r.id,
+        activityId: r.activityId,
         beneficiary: {
           dni: r.beneficiary.dni,
           firstNames: r.beneficiary.firstNames,
@@ -53,9 +55,9 @@ export class AttendancesService {
 
     const generatedId = 'ATT-SERVER-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
     const targetActivityId = dto.activityId || 'course-taichi';
+    const registeredDate = dto.registeredAt ? new Date(dto.registeredAt) : new Date();
 
     try {
-      // Ensure dummy activity exists if needed
       const existingActivity = await this.prisma.activity.findUnique({
         where: { id: targetActivityId }
       });
@@ -79,8 +81,8 @@ export class AttendancesService {
           activityId: targetActivityId,
           activityCategory: dto.activityCategory,
           activityName: dto.activityName,
-          registeredAt: new Date(),
-          storageMode: 'DATABASE',
+          registeredAt: registeredDate,
+          storageMode: dto.storageMode || 'DATABASE',
           notes: dto.notes ? dto.notes.trim() : null
         },
         include: {
@@ -90,6 +92,7 @@ export class AttendancesService {
 
       return {
         id: createdRecord.id,
+        activityId: createdRecord.activityId,
         beneficiary: {
           dni: createdRecord.beneficiary.dni,
           firstNames: createdRecord.beneficiary.firstNames,
@@ -107,17 +110,26 @@ export class AttendancesService {
         notes: createdRecord.notes
       };
     } catch (e) {
-      // Fallback return if DB is offline
       return {
         id: generatedId,
+        activityId: targetActivityId,
         beneficiary: savedBeneficiary,
         activityCategory: dto.activityCategory,
         activityName: dto.activityName,
-        registeredAt: new Date(),
-        storageMode: 'DATABASE',
+        registeredAt: registeredDate,
+        storageMode: dto.storageMode || 'DATABASE',
         notes: dto.notes ? dto.notes.trim() : null
       };
     }
+  }
+
+  async registerBulkAttendance(dtos: CreateAttendanceDto[]) {
+    const results = [];
+    for (const dto of dtos) {
+      const saved = await this.registerAttendance(dto);
+      results.push(saved);
+    }
+    return results;
   }
 
   async deleteAttendance(id: string): Promise<boolean> {
@@ -131,3 +143,4 @@ export class AttendancesService {
     }
   }
 }
+

@@ -102,24 +102,23 @@ export class ActivitiesService {
 
   async getAllActivities(category?: ActivityCategory): Promise<Activity[]> {
     try {
-      const activities = await this.prisma.activity.findMany({
+      return await this.prisma.activity.findMany({
         where: category ? { category } : undefined,
         orderBy: { name: 'asc' }
       });
-      if (activities.length > 0) {
-        return activities;
-      }
     } catch (e) {
-      // Ignore DB connection errors if DB is not up yet
+      return [];
     }
+  }
 
-    const catalog = INITIAL_CAM_ACTIVITIES_BACKEND.map(a => ({
-      ...a,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }));
-
-    return category ? catalog.filter(a => a.category === category) : catalog;
+  async getActivityById(id: string): Promise<Activity | null> {
+    try {
+      return await this.prisma.activity.findUnique({
+        where: { id }
+      });
+    } catch (e) {
+      return null;
+    }
   }
 
   async createActivity(dto: CreateActivityDto): Promise<Activity> {
@@ -152,6 +151,24 @@ export class ActivitiesService {
     }
   }
 
+  async updateActivity(id: string, dto: Partial<CreateActivityDto>): Promise<Activity> {
+    try {
+      return await this.prisma.activity.update({
+        where: { id },
+        data: {
+          ...(dto.name && { name: dto.name.trim() }),
+          ...(dto.category && { category: dto.category }),
+          ...(dto.description !== undefined && { description: dto.description.trim() }),
+          ...(dto.iconName !== undefined && { iconName: dto.iconName }),
+          ...(dto.scheduleOrLocation !== undefined && { scheduleOrLocation: dto.scheduleOrLocation.trim() }),
+          ...(dto.isCustom !== undefined && { isCustom: dto.isCustom }),
+        }
+      });
+    } catch (e) {
+      throw new Error(`No se pudo actualizar la actividad con ID ${id}`);
+    }
+  }
+
   async deleteActivity(id: string): Promise<boolean> {
     try {
       await this.prisma.activity.delete({
@@ -163,3 +180,4 @@ export class ActivitiesService {
     }
   }
 }
+

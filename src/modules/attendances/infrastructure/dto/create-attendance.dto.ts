@@ -34,4 +34,10 @@ export class CreateAttendanceDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({ description: 'Fecha opcional del registro de asistencia (ISO 8601)', example: '2026-08-03T10:00:00.000Z' })
+  @IsOptional()
+  @IsString()
+  registeredAt?: string;
 }
+

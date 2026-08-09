@@ -40,6 +40,7 @@ model Beneficiary {
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
   attendances Attendance[]
+  enrollments Enrollment[]
 
   @@index([fullName])
   @@index([lastNames, firstNames])
@@ -58,6 +59,7 @@ model Activity {
   updatedAt          DateTime         @updatedAt @map("updated_at")
 
   attendances Attendance[]
+  enrollments Enrollment[]
 
   @@index([category])
   @@map("activities")
@@ -82,3 +84,20 @@ model Attendance {
   @@index([registeredAt])
   @@map("attendances")
 }
+
+model Enrollment {
+  id             String   @id @default(uuid()) @db.VarChar(50)
+  activityId     String   @map("activity_id") @db.VarChar(50)
+  beneficiaryDni String   @map("beneficiary_dni") @db.VarChar(8)
+  enrolledAt     DateTime @default(now()) @map("enrolled_at")
+  status         String   @default("ACTIVE") @db.VarChar(20)
+
+  activity    Activity    @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  beneficiary Beneficiary @relation(fields: [beneficiaryDni], references: [dni], onDelete: Cascade)
+
+  @@unique([activityId, beneficiaryDni])
+  @@index([activityId])
+  @@index([beneficiaryDni])
+  @@map("enrollments")
+}
+

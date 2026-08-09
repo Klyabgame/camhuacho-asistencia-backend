@@ -13,17 +13,26 @@ export class AttendancesController {
   @ApiOperation({ summary: 'Obtener todas las asistencias registradas' })
   @ApiQuery({ name: 'category', enum: ['COURSE', 'EVENT'], required: false })
   @ApiQuery({ name: 'activityName', required: false })
+  @ApiQuery({ name: 'activityId', required: false })
   async getAll(
     @Query('category') category?: ActivityCategory,
-    @Query('activityName') activityName?: string
+    @Query('activityName') activityName?: string,
+    @Query('activityId') activityId?: string
   ) {
-    return this.attendancesService.getAllAttendances(category, activityName);
+    return this.attendancesService.getAllAttendances(category, activityName, activityId);
   }
+
 
   @Post()
   @ApiOperation({ summary: 'Registrar nueva asistencia de beneficiario' })
   async create(@Body() createAttendanceDto: CreateAttendanceDto) {
     return this.attendancesService.registerAttendance(createAttendanceDto);
+  }
+
+  @Post('bulk')
+  @ApiOperation({ summary: 'Registrar lista masiva de asistencias de la sesión' })
+  async createBulk(@Body() dtos: CreateAttendanceDto[]) {
+    return this.attendancesService.registerBulkAttendance(dtos);
   }
 
   @Delete(':id')

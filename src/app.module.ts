@@ -10,6 +10,7 @@ import { PrismaModule } from './common/prisma/prisma.module';
 import { BeneficiariesModule } from './modules/beneficiaries/infrastructure/beneficiaries.module';
 import { ActivitiesModule } from './modules/activities/infrastructure/activities.module';
 import { AttendancesModule } from './modules/attendances/infrastructure/attendances.module';
+import { EnrollmentsModule } from './modules/enrollments/infrastructure/enrollments.module';
 
 @Module({
   imports: [
@@ -21,7 +22,9 @@ import { AttendancesModule } from './modules/attendances/infrastructure/attendan
     BeneficiariesModule,
     ActivitiesModule,
     AttendancesModule,
+    EnrollmentsModule,
   ],
+
   providers: [
     {
       provide: APP_PIPE,

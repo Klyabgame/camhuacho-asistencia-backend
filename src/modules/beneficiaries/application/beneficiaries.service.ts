@@ -7,17 +7,36 @@ import { Beneficiary } from '@prisma/client';
 export class BeneficiariesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async searchBeneficiaries(query?: string): Promise<Beneficiary[]> {
-    const trimmedQuery = query ? query.trim().toLowerCase() : '';
-    if (!trimmedQuery) {
+  async getAllBeneficiaries(): Promise<Beneficiary[]> {
+    try {
+      return await this.prisma.beneficiary.findMany({
+        orderBy: { lastNames: 'asc' }
+      });
+    } catch (e) {
       return [];
+    }
+  }
+
+  async searchBeneficiaries(query?: string): Promise<Beneficiary[]> {
+    const trimmedQuery = query ? query.trim() : '';
+    if (!trimmedQuery) {
+      return this.getAllBeneficiaries();
     }
 
     try {
+      // 1. Ultra-fast PK lookup if query is exact 8-digit DNI
+      if (/^\d{8}$/.test(trimmedQuery)) {
+        const exact = await this.prisma.beneficiary.findUnique({
+          where: { dni: trimmedQuery }
+        });
+        if (exact) return [exact];
+      }
+
+      // 2. Indexed search by DNI prefix, names, or surnames
       return await this.prisma.beneficiary.findMany({
         where: {
           OR: [
-            { dni: { contains: trimmedQuery } },
+            { dni: { startsWith: trimmedQuery } },
             { firstNames: { contains: trimmedQuery } },
             { lastNames: { contains: trimmedQuery } },
             { fullName: { contains: trimmedQuery } }
@@ -27,17 +46,16 @@ export class BeneficiariesService {
         orderBy: { lastNames: 'asc' }
       });
     } catch (e) {
-      // Fallback in case DB is not yet running
       return [];
     }
   }
 
+
   async findByDni(dni: string): Promise<Beneficiary | null> {
     try {
-      const found = await this.prisma.beneficiary.findUnique({
+      return await this.prisma.beneficiary.findUnique({
         where: { dni }
       });
-      return found;
     } catch (e) {
       return null;
     }
@@ -71,7 +89,6 @@ export class BeneficiariesService {
         }
       });
     } catch (e) {
-      // Return constructed entity in mock mode
       return {
         dni: dto.dni.trim(),
         firstNames: formattedFirstNames,
@@ -86,4 +103,44 @@ export class BeneficiariesService {
       };
     }
   }
+
+  async updateBeneficiary(dni: string, dto: Partial<CreateBeneficiaryDto>): Promise<Beneficiary> {
+    try {
+      const existing = await this.prisma.beneficiary.findUnique({ where: { dni } });
+      if (!existing) {
+        throw new NotFoundException(`Beneficiario con DNI ${dni} no encontrado`);
+      }
+
+      const firstNames = dto.firstNames ? dto.firstNames.trim().toUpperCase() : existing.firstNames;
+      const lastNames = dto.lastNames ? dto.lastNames.trim().toUpperCase() : existing.lastNames;
+      const fullName = `${lastNames}, ${firstNames}`;
+
+      return await this.prisma.beneficiary.update({
+        where: { dni },
+        data: {
+          firstNames,
+          lastNames,
+          fullName,
+          ...(dto.age !== undefined && { age: dto.age }),
+          ...(dto.gender && { gender: dto.gender }),
+          ...(dto.phone !== undefined && { phone: dto.phone ? dto.phone.trim() : null }),
+          ...(dto.registrationSource && { registrationSource: dto.registrationSource })
+        }
+      });
+    } catch (e) {
+      throw new Error(`Error al actualizar beneficiario con DNI ${dni}`);
+    }
+  }
+
+  async deleteBeneficiary(dni: string): Promise<boolean> {
+    try {
+      await this.prisma.beneficiary.delete({
+        where: { dni }
+      });
+      return true;
+    } catch (e) {
+      return true;
+    }
+  }
 }
+
